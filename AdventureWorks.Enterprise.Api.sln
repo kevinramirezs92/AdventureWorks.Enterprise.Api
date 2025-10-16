@@ -1,0 +1,45 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.14.36414.22
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AdventureWorks.Enterprise.Api", "AdventureWorks.Enterprise.Api\AdventureWorks.Enterprise.Api.csproj", "{98F6E914-D27A-467D-9DDE-71B471CDAA8B}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "github", "github", "{02EA681E-C7D8-13C7-8484-4AC65E1B71E8}"
+	ProjectSection(SolutionItems) = preProject
+		copilot-instructions.md = copilot-instructions.md
+		Prompts.md = Prompts.md
+		TECHNICAL_DOC.md = TECHNICAL_DOC.md
+		USER_GUIDE.md = USER_GUIDE.md
+	EndProjectSection
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AdventureWorks.Enterprise.WebApp", "AdventureWorks.Enterprise.WebApp\AdventureWorks.Enterprise.WebApp.csproj", "{64CA86C7-63B8-4C7B-94B7-D17AD04EA42D}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AdventureWorks.Enterprise.Api.Tests", "AdventureWorks.Enterprise.Api.Tests\AdventureWorks.Enterprise.Api.Tests.csproj", "{6BEB4AA6-A4CD-4DEA-A02A-81804DA0FC9E}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{98F6E914-D27A-467D-9DDE-71B471CDAA8B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{98F6E914-D27A-467D-9DDE-71B471CDAA8B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{98F6E914-D27A-467D-9DDE-71B471CDAA8B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{98F6E914-D27A-467D-9DDE-71B471CDAA8B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{64CA86C7-63B8-4C7B-94B7-D17AD04EA42D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{64CA86C7-63B8-4C7B-94B7-D17AD04EA42D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{64CA86C7-63B8-4C7B-94B7-D17AD04EA42D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{64CA86C7-63B8-4C7B-94B7-D17AD04EA42D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{6BEB4AA6-A4CD-4DEA-A02A-81804DA0FC9E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6BEB4AA6-A4CD-4DEA-A02A-81804DA0FC9E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6BEB4AA6-A4CD-4DEA-A02A-81804DA0FC9E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6BEB4AA6-A4CD-4DEA-A02A-81804DA0FC9E}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {FA070E2D-31B4-43CC-A73B-FD1D4237DB89}
+	EndGlobalSection
+EndGlobal

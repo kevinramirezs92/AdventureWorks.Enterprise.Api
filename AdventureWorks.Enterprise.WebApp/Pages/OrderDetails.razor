@@ -1,0 +1,172 @@
+@page "/OrderDetails/{Id:int}"
+@using AdventureWorks.Enterprise.WebApp.Models
+@inject AdventureWorks.Enterprise.WebApp.Services.ApiService ApiService
+
+<style>
+    :root {
+        --aw-primary: #0d6efd;
+        --aw-secondary: #6c757d;
+        --aw-accent: #6610f2;
+        --aw-info: #0dcaf0;
+        --aw-success: #198754;
+        --aw-warning: #ffc107;
+        --aw-danger: #dc3545;
+        --aw-light: #f8f9fa;
+        --aw-dark: #212529;
+        --aw-bg-soft: #eef3f8;
+        --aw-card-gradient: linear-gradient(135deg, var(--aw-primary) 0%, var(--aw-accent) 100%);
+    }
+
+    .order-detail-card {
+        border: 1px solid rgba(13, 110, 253, .25);
+        transition: box-shadow .2s ease, transform .2s ease;
+    }
+
+    .order-detail-card:hover {
+        box-shadow: 0 .5rem 1rem rgba(0,0,0,.15);
+        transform: translateY(-2px);
+    }
+
+    .order-detail-card .card-header {
+        background: var(--aw-card-gradient);
+        color: #fff;
+    }
+
+    .order-detail-card .card-footer {
+        background-color: var(--aw-bg-soft);
+    }
+
+    .badge-product {
+        background-color: var(--aw-accent);
+    }
+
+    .list-group-item {
+        background-color: var(--aw-light);
+        border: 0;
+        border-bottom: 1px solid #dee2e6;
+    }
+
+    .list-group-item:nth-child(odd) {
+        background-color: var(--aw-bg-soft);
+    }
+
+    .line-total-success { color: var(--aw-success); }
+    .line-total-primary { color: var(--aw-primary); }
+    .line-total-warning { color: var(--aw-warning); }
+    .line-total-danger { color: var(--aw-danger); }
+    .line-total-muted { color: var(--aw-secondary); }
+</style>
+
+<h1>Detalle de Ordenes</h1>
+
+@if (isLoading)
+{
+    <div class="d-flex align-items-center">
+        <div class="spinner-border me-2" role="status" aria-label="Cargando"></div>
+        <span>Cargando...</span>
+    </div>
+}
+else if (orderDetails is not null && orderDetails.Count > 0)
+{
+    <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
+        @foreach (var detail in orderDetails)
+        {
+            <div class="col">
+                <div class="card shadow-sm h-100 order-detail-card">
+                    <div class="card-header d-flex justify-content-between align-items-start">
+                        <div class="me-2">
+                            <div class="fw-semibold text-truncate" title="@detail.ProductName">@detail.ProductName</div>
+                            <small class="text-light opacity-75">ID Producto: @detail.ProductID</small>
+                        </div>
+                        <span class="badge badge-product">@detail.ProductNumber</span>
+                    </div>
+                    <div class="card-body p-2">
+                        <ul class="list-group list-group-flush small">
+                            <li class="list-group-item d-flex justify-content-between">
+                                <span>Cantidad solicitada</span>
+                                <span class="fw-semibold">@detail.OrderQty</span>
+                            </li>
+                            <li class="list-group-item d-flex justify-content-between">
+                                <span>Precio unitario</span>
+                                <span>@(detail.UnitPrice?.ToString("C") ?? "-")</span>
+                            </li>
+                            <li class="list-group-item d-flex justify-content-between">
+                                <span>Cant. recibida</span>
+                                <span>@detail.ReceivedQty</span>
+                            </li>
+                            <li class="list-group-item d-flex justify-content-between">
+                                <span>Cant. rechazada</span>
+                                <span>@detail.RejectedQty</span>
+                            </li>
+                            <li class="list-group-item d-flex justify-content-between">
+                                <span>Cant. en existencia</span>
+                                <span>@detail.StockedQty</span>
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="card-footer bg-transparent">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <small class="text-muted">Total de línea</small>
+                            <span class="fw-bold">@(detail.LineTotal?.ToString("C") ?? "-")</span>
+                        </div>
+                        @if (detail.DueDate is not null)
+                        {
+                            <div class="mt-1 small text-muted">
+                                Vence: @detail.DueDate?.ToString("dd/MM/yyyy")
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+else
+{
+    <p>No se encontraron detalles para esta orden.</p>
+}
+
+@code {
+    /// <summary>
+    /// Identificador de la orden de compra a mostrar.
+    /// </summary>
+    [Parameter] public int Id { get; set; }
+
+    /// <summary>
+    /// Lista de detalles de la orden obtenidos desde el servicio API.
+    /// </summary>
+    private List<VOrderDetailDto>? orderDetails;
+
+    /// <summary>
+    /// Indica si los datos se están cargando.
+    /// </summary>
+    private bool isLoading = true;
+
+    /// <summary>
+    /// Método que se ejecuta al inicializar el componente.
+    /// Obtiene los detalles de la orden desde el servicio API.
+    /// </summary>
+    protected override async Task OnInitializedAsync()
+    {
+        isLoading = true;
+        orderDetails = await ApiService.GetAllOrderDetailViewAsync(Id);
+        isLoading = false;
+    }
+
+    /// <summary>
+    /// Devuelve la clase CSS correspondiente al total de línea según su valor.
+    /// </summary>
+    /// <param name="lineTotal">Total de la línea del pedido.</param>
+    /// <returns>Nombre de la clase CSS para el total de línea.</returns>
+    private string GetLineTotalClass(decimal? lineTotal)
+    {
+        if (lineTotal is null) return "line-total-muted";
+        return lineTotal switch
+        {
+            <= 100m => "line-total-success",
+            <= 500m => "line-total-primary",
+            <= 1000m => "line-total-warning",
+            _ => "line-total-danger"
+        };
+    }
+}

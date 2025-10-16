@@ -1,0 +1,77 @@
+@page "/EmployeeDetails/{Id:int}"
+@using AdventureWorks.Enterprise.WebApp.Models
+@using AdventureWorks.Enterprise.WebApp.Services
+@inject AdventureWorks.Enterprise.WebApp.Services.ApiService ApiService
+
+<h1>Detalle de Empleado</h1>
+@if (isLoading)
+{
+    <p>Cargando...</p>
+}
+else if (employeeDepartmentHistory is not null && employeeDepartmentHistory.Count > 0)
+{
+    <div class="comments-section">
+        @foreach (var item in employeeDepartmentHistory)
+        {
+            <div class="card mb-3">
+                <div class="card-body d-flex">
+                    <div class="flex-shrink-0">
+                        <img src="https://ui-avatars.com/api/?name=@item.FirstName+@item.LastName&background=0D8ABC&color=fff" class="rounded-circle" width="48" height="48" alt="Avatar">
+                    </div>
+                    <div class="flex-grow-1 ms-3">
+                        <div class="d-flex align-items-center mb-1">
+                            <strong>@item.FirstName @item.LastName</strong>
+                            <span class="badge bg-secondary ms-2">@item.Shift</span>
+                        </div>
+                        <div class="mb-1">
+                            <span class="text-muted">@item.Title</span>
+                        </div>
+                        <div>
+                            <span class="fw-bold">Departamento:</span> @item.Department
+                            <span class="ms-3 fw-bold">Grupo:</span> @item.GroupName
+                        </div>
+                        <div class="mt-2">
+                            <small class="text-muted">
+                                <span>Inicio: @(item.StartDate.HasValue ? item.StartDate.Value.ToString("yyyy-MM-dd") : "-")</span>
+                                <span class="ms-2">Fin: @(item.EndDate.HasValue ? item.EndDate.Value.ToString("yyyy-MM-dd") : "-")</span>
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+else
+{
+    <p>No se encontraron datos de historial para este empleado.</p>
+}
+
+@code {
+    /// <summary>
+    /// Identificador del empleado para mostrar su historial de departamento.
+    /// </summary>
+    [Parameter]
+    public int Id { get; set; }
+
+    /// <summary>
+    /// Lista que contiene el historial de departamentos del empleado.
+    /// </summary>
+    private List<VEmployeeDepartmentHistoryDto>? employeeDepartmentHistory;
+
+    /// <summary>
+    /// Indica si la información está siendo cargada.
+    /// </summary>
+    private bool isLoading = true;
+
+    /// <summary>
+    /// Método que se ejecuta al inicializar el componente.
+    /// Obtiene el historial de departamentos del empleado desde el servicio API.
+    /// </summary>
+    protected override async Task OnInitializedAsync()
+    {
+        isLoading = true;
+        employeeDepartmentHistory = await ApiService.GetEmployeeDepartmentHistoryViewAsync(Id);
+        isLoading = false;
+    }
+}

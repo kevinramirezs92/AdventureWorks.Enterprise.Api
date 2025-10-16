@@ -1,0 +1,107 @@
+@page "/OrdersList"
+@using AdventureWorks.Enterprise.WebApp.Models
+@inject AdventureWorks.Enterprise.WebApp.Services.ApiService ApiService
+
+<h1 class="mb-4">Órdenes</h1>
+
+@if (isLoading)
+{
+    <div class="d-flex justify-content-center my-4">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Cargando...</span>
+        </div>
+    </div>
+}
+else if (orders is not null && orders.Count > 0)
+{
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
+            @foreach (var order in orders)
+            {
+                <div class="col">
+                    <div class="card h-100 shadow-sm border-0">
+                        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                            <span class="fw-semibold">
+                                <i class="bi bi-person-circle me-1"></i>
+                                @(order.FirstName + " " + order.LastName)
+                            </span>
+                            <a class="btn btn-sm btn-light" title="Ver detalles"
+                               href="/OrderDetails/@order.PurchaseOrderID">
+                                <i class="bi bi-box-arrow-up-right"></i>
+                            </a>
+                        </div>
+                        <div class="card-body">
+                            <div class="mb-2 text-muted small">
+                                <i class="bi bi-briefcase me-1"></i>@(order.EmployeeJobTitle ?? "--")
+                            </div>
+                            <div class="mb-2">
+                                <i class="bi bi-building me-1"></i><strong>Distribuidor:</strong> @(order.VendorName ?? "--")
+                            </div>
+                            <div class="mb-2">
+                                <i class="bi bi-calendar-event me-1"></i><strong>Fecha Orden:</strong> @(order.OrderDate?.ToString("yyyy-MM-dd") ?? "--")
+                            </div>
+                            <div class="mb-2">
+                                <i class="bi bi-truck me-1"></i><strong>Método Envío:</strong> @(order.ShipMethodName ?? "--")
+                            </div>
+                            <div class="mb-2">
+                                <i class="bi bi-calendar-check me-1"></i><strong>Fecha Envío:</strong> @(order.ShipDate?.ToString("yyyy-MM-dd") ?? "--")
+                            </div>
+                            <hr />
+                            <div class="mb-1 d-flex justify-content-between">
+                                <span><i class="bi bi-currency-dollar me-1"></i>Subtotal</span>
+                                <span>@FormatMoney(order.SubTotal)</span>
+                            </div>
+                            <div class="mb-1 d-flex justify-content-between">
+                                <span><i class="bi bi-receipt me-1"></i>Impuestos</span>
+                                <span>@FormatMoney(order.TaxAmt)</span>
+                            </div>
+                            <div class="mb-1 d-flex justify-content-between">
+                                <span><i class="bi bi-box-seam me-1"></i>Envío</span>
+                                <span>@FormatMoney(order.Freight)</span>
+                            </div>
+                            <div class="mt-2 d-flex justify-content-between border-top pt-2 fw-semibold">
+                                <span><i class="bi bi-cash-stack me-1 text-success"></i>Total</span>
+                                <span class="text-success">@FormatMoney(order.TotalDue)</span>
+                            </div>
+                        </div>
+                        <div class="card-footer bg-transparent small text-muted">
+                            ID Orden: @order.PurchaseOrderID
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+}
+else
+{
+    <div class="alert alert-info">No se encontraron órdenes.</div>
+}
+
+@code {
+    /// <summary>
+    /// Lista de órdenes obtenidas desde el servicio API.
+    /// </summary>
+    private List<VOrderHeaderDto>? orders;
+
+    /// <summary>
+    /// Indica si la página se encuentra en estado de carga.
+    /// </summary>
+    private bool isLoading = true;
+
+    /// <summary>
+    /// Método que se ejecuta al inicializar el componente.
+    /// Obtiene la lista de órdenes desde el servicio API.
+    /// </summary>
+    protected override async Task OnInitializedAsync()
+    {
+        isLoading = true;
+        orders = await ApiService.GetAllOrderHeaderViewAsync();
+        isLoading = false;
+    }
+
+    /// <summary>
+    /// Formatea un valor decimal como moneda.
+    /// </summary>
+    /// <param name="value">Valor decimal a formatear.</param>
+    /// <returns>Cadena con el valor formateado como moneda, o "--" si es nulo.</returns>
+    private static string FormatMoney(decimal? value) => value.HasValue ? value.Value.ToString("C") : "--";
+}

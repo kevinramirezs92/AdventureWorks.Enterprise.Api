@@ -1,0 +1,426 @@
+@page "/ProductList"
+@using AdventureWorks.Enterprise.WebApp.Models
+@using System.Globalization
+@inject AdventureWorks.Enterprise.WebApp.Services.ApiService ApiService
+@using Microsoft.AspNetCore.Components.Web
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+
+
+<h1 class="display-6 mb-4">Productos</h1>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body pb-2">
+        <div class="row g-2 align-items-center">
+            <div class="col-md-4">
+                <div class="input-group">
+                    <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                    <input class="form-control" @oninput="OnSearch" value="@searchTerm" placeholder="Buscar por nombre, número o color..." />
+                </div>
+            </div>
+            <div class="col-md-3">
+                <select class="form-select" @onchange="OnPageSizeChanged">
+                    @foreach (var size in pageSizeOptions)
+                    {
+                        <option value="@size" selected="@(size == pageSize)">@size registros por página</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-5 text-end small text-muted">
+                @if (!isLoading && totalCount > 0)
+                {
+                    <span>Mostrando @((currentPage - 1) * pageSize + 1)-@(((currentPage - 1) * pageSize) + pagedProducts.Count) de @totalCount productos</span>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (isLoading)
+{
+    <div class="table-responsive shadow-sm rounded-3 mb-4">
+        <table class="table table-hover mb-0">
+            <thead class="placeholder-glow">
+                <tr>
+                    @for (int i = 0; i < 11; i++)
+                    {
+                        <th><span class="placeholder col-8"></span></th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @for (int r = 0; r < 8; r++)
+                {
+                    <tr class="placeholder-glow">
+                        @for (int c = 0; c < 11; c++)
+                        {
+                            <td><span class="placeholder col-12"></span></td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+else if (totalCount > 0)
+{
+    <div class="table-responsive shadow-sm rounded-3 mb-3">
+        <table class="table table-striped table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    @Header("ProductId", "Código")
+                    @Header("Name", "Nombre")
+                    @Header("ProductNumber", "Número")
+                    @Header("Color", "Color")
+                    @Header("ListPrice", "Precio")
+                    @Header("Size", "Tamaño")
+                    @Header("Weight", "Peso")
+                    @Header("ProductLine", "Línea")
+                    @Header("Class", "Clase")
+                    @Header("Style", "Estilo")
+                    @Header("InventoryQuantity", "Inventario")
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var product in pagedProducts)
+                {
+                    <tr>
+                        <td>@(product.ProductId?.ToString() ?? "-")</td>
+                        <td class="fw-semibold">@DisplayOrDash(product.Name)</td>
+                        <td>@DisplayOrDash(product.ProductNumber)</td>
+                        <td>
+                            @if (!string.IsNullOrWhiteSpace(product.Color))
+                            {
+                                <span class="d-inline-flex align-items-center gap-1">
+                                    <span class="color-chip shadow-sm" style="background-color:@product.Color"></span>
+                                    @product.Color
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="text-muted">-</span>
+                            }
+                        </td>
+                        <td>@FormatCurrency(product.ListPrice)</td>
+                        <td>@DisplayOrDash(product.Size)</td>
+                        <td>@(product.Weight?.ToString("0.##") ?? "-")</td>
+                        <td>@DisplayOrDash(product.ProductLine)</td>
+                        <td>@DisplayOrDash(product.Class)</td>
+                        <td>@DisplayOrDash(product.Style)</td>
+                        <td>
+                            @if (product.InventoryQuantity is int inv)
+                            {
+                                var badgeClass = inv switch
+                                {
+                                    <= 0 => "bg-danger",
+                                    <= 20 => "bg-warning text-dark",
+                                    _ => "bg-success"
+                                };
+                                <span class="badge @badgeClass rounded-pill px-3">@inv</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">-</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <nav class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div class="btn-group">
+            <button class="btn btn-outline-secondary" disabled="@(currentPage == 1)" @onclick="FirstPage">
+                <i class="bi bi-chevron-double-left"></i>
+            </button>
+            <button class="btn btn-outline-secondary" disabled="@(currentPage == 1)" @onclick="PrevPage">
+                <i class="bi bi-chevron-left"></i>
+            </button>
+            <button class="btn btn-outline-secondary" disabled="@(currentPage == totalPages)" @onclick="NextPage">
+                <i class="bi bi-chevron-right"></i>
+            </button>
+            <button class="btn btn-outline-secondary" disabled="@(currentPage == totalPages)" @onclick="LastPage">
+                <i class="bi bi-chevron-double-right"></i>
+            </button>
+        </div>
+        <div class="small text-muted">
+            Página @currentPage de @totalPages
+        </div>
+    </nav>
+}
+else
+{
+    <div class="alert alert-info">
+        No se encontraron productos.
+    </div>
+}
+
+<style>
+    .color-chip {
+        width: 18px;
+        height: 18px;
+        border-radius: 4px;
+        border: 1px solid rgba(0,0,0,.15);
+    }
+    th.sortable {
+        cursor: pointer;
+        user-select: none;
+        white-space: nowrap;
+    }
+    th.sortable:hover {
+        background: var(--bs-gray-200);
+    }
+    .placeholder {
+        display: inline-block;
+        height: 0.9rem;
+        background-color: var(--bs-gray-300);
+        border-radius: 4px;
+    }
+</style>
+
+@code {
+    /// <summary>
+    /// Lista de productos obtenida desde el servicio de API.
+    /// </summary>
+    private List<VProductListDto>? products;
+
+    /// <summary>
+    /// Indica si la información se está cargando.
+    /// </summary>
+    private bool isLoading = true;
+
+    // Estado de la interfaz de usuario
+
+    /// <summary>
+    /// Término de búsqueda actual.
+    /// </summary>
+    private string searchTerm = string.Empty;
+
+    /// <summary>
+    /// Columna por la que se está ordenando actualmente.
+    /// </summary>
+    private string? sortColumn = "Name";
+
+    /// <summary>
+    /// Indica si el orden es ascendente.
+    /// </summary>
+    private bool sortAsc = true;
+
+    /// <summary>
+    /// Página actual en la paginación.
+    /// </summary>
+    private int currentPage = 1;
+
+    /// <summary>
+    /// Cantidad de registros por página.
+    /// </summary>
+    private int pageSize = 20;
+
+    /// <summary>
+    /// Opciones disponibles para la cantidad de registros por página.
+    /// </summary>
+    private readonly int[] pageSizeOptions = new[] { 10, 20, 50, 100 };
+
+    // Propiedades calculadas
+
+    /// <summary>
+    /// Cantidad total de productos después de filtrar y ordenar.
+    /// </summary>
+    private int totalCount;
+
+    /// <summary>
+    /// Cantidad total de páginas calculadas.
+    /// </summary>
+    private int totalPages;
+
+    /// <summary>
+    /// Lista de productos a mostrar en la página actual.
+    /// </summary>
+    private List<VProductListDto> pagedProducts = new();
+
+    /// <summary>
+    /// Método que se ejecuta al inicializar el componente. Carga los productos desde el servicio.
+    /// </summary>
+    protected override async Task OnInitializedAsync()
+    {
+        isLoading = true;
+        products = await ApiService.GetAllProductListViewAsync();
+        isLoading = false;
+        Recalculate();
+    }
+
+    /// <summary>
+    /// Maneja el evento de búsqueda, actualizando el término y recalculando la lista.
+    /// </summary>
+    /// <param name="e">Evento de cambio de valor.</param>
+    private void OnSearch(ChangeEventArgs e)
+    {
+        searchTerm = e.Value?.ToString() ?? string.Empty;
+        currentPage = 1;
+        Recalculate();
+    }
+
+    /// <summary>
+    /// Maneja el cambio de tamaño de página, actualizando la cantidad y recalculando la lista.
+    /// </summary>
+    /// <param name="e">Evento de cambio de valor.</param>
+    private void OnPageSizeChanged(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var newSize) && newSize > 0)
+        {
+            pageSize = newSize;
+            currentPage = 1;
+            Recalculate();
+        }
+    }
+
+    /// <summary>
+    /// Cambia la columna de ordenamiento y el sentido del orden.
+    /// </summary>
+    /// <param name="column">Nombre de la columna a ordenar.</param>
+    private void SortBy(string column)
+    {
+        if (sortColumn == column)
+            sortAsc = !sortAsc;
+        else
+        {
+            sortColumn = column;
+            sortAsc = true;
+        }
+        currentPage = 1;
+        Recalculate();
+    }
+
+    /// <summary>
+    /// Navega a la primera página.
+    /// </summary>
+    private void FirstPage()
+    {
+        currentPage = 1;
+        Recalculate();
+    }
+
+    /// <summary>
+    /// Navega a la página anterior.
+    /// </summary>
+    private void PrevPage()
+    {
+        if (currentPage > 1) currentPage--;
+        Recalculate();
+    }
+
+    /// <summary>
+    /// Navega a la página siguiente.
+    /// </summary>
+    private void NextPage()
+    {
+        if (currentPage < totalPages) currentPage++;
+        Recalculate();
+    }
+
+    /// <summary>
+    /// Navega a la última página.
+    /// </summary>
+    private void LastPage()
+    {
+        currentPage = totalPages;
+        Recalculate();
+    }
+
+    /// <summary>
+    /// Recalcula la lista de productos a mostrar, aplicando filtros, orden y paginación.
+    /// </summary>
+    private void Recalculate()
+    {
+        if (products is null)
+        {
+            totalCount = 0;
+            pagedProducts = new();
+            totalPages = 0;
+            return;
+        }
+
+        IEnumerable<VProductListDto> query = products;
+
+        // Filtrar por término de búsqueda
+        if (!string.IsNullOrWhiteSpace(searchTerm))
+        {
+            var term = searchTerm.Trim().ToLowerInvariant();
+            query = query.Where(p =>
+                (p.Name ?? string.Empty).ToLowerInvariant().Contains(term) ||
+                (p.ProductNumber ?? string.Empty).ToLowerInvariant().Contains(term) ||
+                (p.Color ?? string.Empty).ToLowerInvariant().Contains(term));
+        }
+
+        // Ordenar por columna seleccionada
+        query = sortColumn switch
+        {
+            "ProductId" => sortAsc ? query.OrderBy(p => p.ProductId) : query.OrderByDescending(p => p.ProductId),
+            "Name" => sortAsc ? query.OrderBy(p => p.Name) : query.OrderByDescending(p => p.Name),
+            "ProductNumber" => sortAsc ? query.OrderBy(p => p.ProductNumber) : query.OrderByDescending(p => p.ProductNumber),
+            "Color" => sortAsc ? query.OrderBy(p => p.Color) : query.OrderByDescending(p => p.Color),
+            "ListPrice" => sortAsc ? query.OrderBy(p => p.ListPrice) : query.OrderByDescending(p => p.ListPrice),
+            "Size" => sortAsc ? query.OrderBy(p => p.Size) : query.OrderByDescending(p => p.Size),
+            "Weight" => sortAsc ? query.OrderBy(p => p.Weight) : query.OrderByDescending(p => p.Weight),
+            "ProductLine" => sortAsc ? query.OrderBy(p => p.ProductLine) : query.OrderByDescending(p => p.ProductLine),
+            "Class" => sortAsc ? query.OrderBy(p => p.Class) : query.OrderByDescending(p => p.Class),
+            "Style" => sortAsc ? query.OrderBy(p => p.Style) : query.OrderByDescending(p => p.Style),
+            "InventoryQuantity" => sortAsc ? query.OrderBy(p => p.InventoryQuantity) : query.OrderByDescending(p => p.InventoryQuantity),
+            _ => query
+        };
+
+        var materialized = query.ToList();
+        totalCount = materialized.Count;
+        totalPages = totalCount == 0 ? 0 : (int)Math.Ceiling(totalCount / (double)pageSize);
+
+        if (currentPage > totalPages && totalPages > 0)
+            currentPage = totalPages;
+
+        pagedProducts = materialized
+            .Skip((currentPage - 1) * pageSize)
+            .Take(pageSize)
+            .ToList();
+    }
+
+    /// <summary>
+    /// Renderiza el encabezado de la columna de la tabla, permitiendo ordenar al hacer clic.
+    /// </summary>
+    /// <param name="column">Nombre de la columna.</param>
+    /// <param name="title">Título a mostrar.</param>
+    /// <returns>Fragmento de renderizado para el encabezado.</returns>
+    private RenderFragment Header(string column, string title) => builder =>
+    {
+        var seq = 0;
+        builder.OpenElement(seq++, "th");
+        builder.AddAttribute(seq++, "class", "sortable");
+        builder.AddAttribute(seq++, "onclick", EventCallback.Factory.Create(this, () => SortBy(column)));
+        builder.OpenElement(seq++, "span");
+        builder.AddContent(seq++, title);
+        builder.CloseElement();
+        if (sortColumn == column)
+        {
+            builder.OpenElement(seq++, "span");
+            builder.AddAttribute(seq++, "class", "ms-1");
+            builder.AddMarkupContent(seq++, sortAsc
+                ? "<i class=\"bi bi-arrow-up-short\"></i>"
+                : "<i class=\"bi bi-arrow-down-short\"></i>");
+            builder.CloseElement();
+        }
+        builder.CloseElement();
+    };
+
+    /// <summary>
+    /// Devuelve el valor si existe, o un guion si es nulo o vacío.
+    /// </summary>
+    /// <param name="value">Valor a mostrar.</param>
+    /// <returns>Valor o guion.</returns>
+    private string DisplayOrDash(string? value) => string.IsNullOrWhiteSpace(value) ? "-" : value;
+
+    /// <summary>
+    /// Formatea un valor decimal como moneda, o guion si es nulo.
+    /// </summary>
+    /// <param name="value">Valor decimal a formatear.</param>
+    /// <returns>Cadena formateada como moneda o guion.</returns>
+    private string FormatCurrency(decimal? value) =>
+        value.HasValue ? value.Value.ToString("C", CultureInfo.CurrentCulture) : "-";
+}
